@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="geral.css">
+    <title>Arraste a Ismâe</title>
+  </head>
+  <body>
+    <!-- foi mal prof, a ia comentou o codigo por mim -->
+    <header>
+      <h1>ISMEIOW GAME</h1>
+    </header>
+
+    <main>
+      <h1 class="title">Encaixe as Ismeiows nas caixas</h1>
+
+      <!-- Exibição da pontuação e acertos -->
+      <div class="score">
+        Pontuação: <span id="score">0</span> | Acertos:
+        <span id="correct">0</span>/8
+      </div>
+
+      <div class="game-container">
+        <!-- Área das bolas (itens arrastáveis) -->
+        <div class="balls-area">
+          <div class="balls-title">Arraste as drags</div>
+          <div class="balls-container" id="ballsContainer">
+            <!-- As imagens serão criadas dinamicamente pelo JS -->
+          </div>
+        </div>
+
+        <!-- Área das caixas (zonas de drop) -->
+        <div class="boxes-area">
+          <div class="color-box" data-color="vermelho">
+            <div class="box-label">Vermelho</div>
+          </div>
+          <div class="color-box" data-color="azul">
+            <div class="box-label">Azul</div>
+          </div>
+          <div class="color-box" data-color="verde">
+            <div class="box-label">Verde</div>
+          </div>
+          <div class="color-box" data-color="amarelo">
+            <div class="box-label">Amarelo</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botões de controle -->
+      <div class="controls">
+        <button class="btn btn-reset" onclick="resetarBolas()">
+          Resetar
+        </button>
+        <button class="btn btn-new-game" onclick="novoJogo()">
+          Novo Jogo
+        </button>
+      </div>
+
+      <!-- Mensagem de feedback -->
+      <div class="message" id="message">
+        Arraste cada item para a caixa da mesma cor
+      </div>
+    </main>
+
+    <footer>@EscandioNeider & @Cucick2007 2025</footer>
+
+    <script>
+      // Lista de cores
+      const cores = ["vermelho", "azul", "verde", "amarelo"];
+
+      // Cada cor possui duas imagens associadas
+      const imagensCores = {
+        vermelho: ["vermelho.png", "vermelho2.png"],
+        azul: ["azul.png", "azul2.png"],
+        verde: ["verde.png", "verde2.png"],
+        amarelo: ["amarelo.png", "amarelo2.png"],
+      };
+
+      // Variáveis de controle do jogo
+      let pontuacao = 0;
+      let contagemCorretas = 0;
+      let elementoArrastado = null;
+
+      // Cria as imagens (bolas) e adiciona os eventos de arrastar
+      function criarBolas() {
+        const recipiente = document.getElementById("ballsContainer");
+        recipiente.innerHTML = "";
+
+        Object.keys(imagensCores).forEach((cor) => {
+          imagensCores[cor].forEach((imgNome) => {
+            const bola = document.createElement("img");
+            bola.className = "ball";
+            bola.draggable = true;
+            bola.dataset.color = cor; // guarda a cor como referência
+            bola.src = `img/${imgNome}`; // caminho da imagem
+
+            // Eventos de arrastar
+            bola.addEventListener("dragstart", manipularInicioArraste);
+            bola.addEventListener("dragend", manipularFimArraste);
+
+            recipiente.appendChild(bola);
+          });
+        });
+
+        // Embaralha a ordem inicial
+        embaralharBolas();
+      }
+
+      // Embaralhar a ordem das bolas (efeito "shuffle")
+      function embaralharBolas() {
+        const recipiente = document.getElementById("ballsContainer");
+        const bolas = Array.from(recipiente.children);
+
+        for (let i = bolas.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          recipiente.appendChild(bolas[j]);
+        }
+      }
+
+      // Quando começa a arrastar
+      function manipularInicioArraste(e) {
+        elementoArrastado = e.target;
+        e.target.classList.add("dragging");
+      }
+
+      // Quando termina o arrasto
+      function manipularFimArraste(e) {
+        e.target.classList.remove("dragging");
+        elementoArrastado = null;
+      }
+
+      // Configura as zonas de soltura (caixas)
+      function configurarZonasSoltar() {
+        const caixas = document.querySelectorAll(".color-box");
+
+        caixas.forEach((caixa) => {
+          caixa.addEventListener("dragover", manipularArrasteSobre);
+          caixa.addEventListener("drop", manipularSoltar);
+          caixa.addEventListener("dragleave", manipularSaidaArraste);
+        });
+      }
+
+      // Enquanto o item está sobre a caixa
+      function manipularArrasteSobre(e) {
+        e.preventDefault();
+        e.target.closest(".color-box").classList.add("drag-over");
+      }
+
+      // Saiu da área da caixa
+      function manipularSaidaArraste(e) {
+        e.target.closest(".color-box").classList.remove("drag-over");
+      }
+
+      // Quando solta dentro da caixa
+      function manipularSoltar(e) {
+        e.preventDefault();
+        const caixa = e.target.closest(".color-box");
+        caixa.classList.remove("drag-over");
+
+        // Se a cor estiver correta
+        if (
+          elementoArrastado &&
+          elementoArrastado.dataset.color === caixa.dataset.color
+        ) {
+          caixa.classList.add("correct");
+          elementoArrastado.remove(); // remove a bola usada
+
+          pontuacao += 10;
+          contagemCorretas++;
+
+          atualizarPontuacao();
+          mostrarMensagem("Acertou!", "sucesso");
+
+          setTimeout(() => caixa.classList.remove("correct"), 1000);
+
+          // Se já acertou todas
+          if (contagemCorretas >= 8) {
+            setTimeout(() => {
+              mostrarMensagem("Jogo completo!", "comemoracao");
+              document.querySelector(".score").classList.add("celebration");
+            }, 500);
+          }
+        } else {
+          // Caso de erro
+          caixa.classList.add("wrong");
+          pontuacao = Math.max(0, pontuacao - 9);
+          atualizarPontuacao();
+          mostrarMensagem("Cor incorreta", "erro");
+
+          setTimeout(() => caixa.classList.remove("wrong"), 1000);
+        }
+      }
+
+      // Atualiza pontuação e acertos na tela
+      function atualizarPontuacao() {
+        document.getElementById("score").textContent = pontuacao;
+        document.getElementById("correct").textContent = contagemCorretas;
+      }
+
+      // Mostra mensagem de feedback
+      function mostrarMensagem(texto, tipo) {
+        const mensagem = document.getElementById("message");
+        mensagem.textContent = texto;
+        mensagem.style.color =
+          tipo === "erro"
+            ? "#ff6b6b"
+            : tipo === "sucesso"
+            ? "#4a9eff"
+            : tipo === "comemoracao"
+            ? "#ffffff"
+            : "#888";
+      }
+
+      // Reseta apenas as bolas, mantendo a pontuação
+      function resetarBolas() {
+        const caixas = document.querySelectorAll(".color-box");
+        caixas.forEach((caixa) => {
+          caixa.classList.remove("correct", "wrong");
+        });
+
+        criarBolas();
+        mostrarMensagem("Jogo resetado", "info");
+      }
+
+      // Começa um jogo totalmente novo (zera tudo)
+      function novoJogo() {
+        pontuacao = 0;
+        contagemCorretas = 0;
+        atualizarPontuacao();
+
+        const caixas = document.querySelectorAll(".color-box");
+        caixas.forEach((caixa) => {
+          caixa.classList.remove("correct", "wrong");
+        });
+
+        document.querySelector(".score").classList.remove("celebration");
+
+        criarBolas();
+        mostrarMensagem("Novo jogo iniciado", "info");
+      }
+
+      // Quando a página carregar
+      window.addEventListener("DOMContentLoaded", () => {
+        criarBolas();
+        configurarZonasSoltar();
+        atualizarPontuacao();
+      });
+    </script>
+  </body>
+</html>
